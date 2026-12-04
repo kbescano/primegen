@@ -7,7 +7,7 @@ export const metadata = {
   // See about/page.tsx: the root layout's title template already appends
   // "| Primegen Trading Corporation" -- a manual suffix here doubled it up.
   title: 'Weight Calculator',
-  description: 'Estimate the weight of steel products by shape and dimension before you request a quote.',
+  description: 'Estimate the weight of steel bars, pipes, plates and beams by shape and dimension before you request a quote from Primegen Trading Corporation.',
   alternates: { canonical: '/calculator' },
 }
 

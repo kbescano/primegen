@@ -1,0 +1,108 @@
+// Small helpers for the public site's search/share tags, so product, category
+// and static pages all follow the same rules.
+
+import type { Metadata } from 'next'
+
+export const BRAND = 'Primegen Trading Corporation'
+
+// The root layout's title template appends this to every page <title>.
+const TITLE_SUFFIX = ` | ${BRAND}`
+// Google shows roughly the first 60 characters of a title.
+const TITLE_BUDGET = 60
+
+export const DEFAULT_OG_IMAGE = '/branding/primegen_trading_logo.png'
+
+/** "steel-fabrication" -> "Steel Fabrication" (for products that only carry the legacy category slug). */
+export function humanizeSlug(slug: string): string {
+  return slug
+    .replace(/[-_]+/g, ' ')
+    .trim()
+    .replace(/\b([a-z])/g, (c) => c.toUpperCase())
+}
+
+/**
+ * The category name to show for a product: the linked category's real label,
+ * or -- for products that still only have the old text slug -- a readable
+ * version of it. A raw slug like "steel-fabrication" must never reach a page
+ * title, the visible heading or structured data.
+ */
+export function categoryDisplayName(material: any): string {
+  const label = material?.categoryRef?.label
+  if (typeof label === 'string' && label.trim()) return label.trim()
+  const slug = material?.category
+  if (typeof slug === 'string' && slug.trim()) return humanizeSlug(slug)
+  return ''
+}
+
+/**
+ * "Name - Category" when it still fits in a search-result title once the site
+ * name is added; otherwise just the name (a clean title beats a cut-off one).
+ */
+export function productTitle(name: string, category: string): string {
+  const cleanName = (name || '').trim()
+  const cleanCategory = (category || '').trim()
+  if (!cleanCategory || cleanCategory.toLowerCase() === cleanName.toLowerCase()) return cleanName
+  const combined = `${cleanName} - ${cleanCategory}`
+  return combined.length + TITLE_SUFFIX.length <= TITLE_BUDGET ? combined : cleanName
+}
+
+function trimToWord(text: string, max: number): string {
+  if (text.length <= max) return text
+  const cut = text.slice(0, max - 3)
+  const lastSpace = cut.lastIndexOf(' ')
+  const base = lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut
+  return `${base.replace(/[\s,;:.\-]+$/, '')}...`
+}
+
+/**
+ * A meta description of at most `max` characters (Google cuts off around 155-160).
+ * Falls back when the supplied text is missing or too thin to be useful
+ * (a one-word "Steel Grating" says nothing in a search result), and trims at a
+ * word boundary rather than mid-word.
+ */
+export function seoDescription(
+  text: string | null | undefined,
+  fallback: string,
+  { max = 155, minUseful = 50 }: { max?: number; minUseful?: number } = {},
+): string {
+  const clean = (text || '').replace(/\s+/g, ' ').trim()
+  const chosen = clean.length >= minUseful ? clean : fallback.replace(/\s+/g, ' ').trim()
+  return trimToWord(chosen, max)
+}
+
+/**
+ * Open Graph + Twitter tags for a page. A page's `openGraph` replaces the root
+ * layout's rather than merging with it, so anything set on the page loses the
+ * site name, locale, url and image unless they are repeated -- this repeats them,
+ * and always provides an image (the page's own, else the site logo).
+ */
+export function socialMetadata({
+  title,
+  description,
+  path,
+  image,
+}: {
+  title: string
+  description: string
+  path: string
+  image?: string | null
+}): Pick<Metadata, 'openGraph' | 'twitter'> {
+  const picture = image || DEFAULT_OG_IMAGE
+  return {
+    openGraph: {
+      type: 'website',
+      locale: 'en_PH',
+      siteName: BRAND,
+      url: path,
+      title,
+      description,
+      images: [{ url: picture, alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [picture],
+    },
+  }
+}

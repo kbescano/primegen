@@ -11,7 +11,7 @@ export const metadata = {
   // its title template -- a manual suffix here used to double up into
   // "About Us | Primegen | Primegen Trading Corporation".
   title: 'About Us',
-  description: 'Learn about Primegen Trading Corporation -- your trusted supplier for commercial and industrial equipment, metal supply, and metal fabrication services in Cavite, Philippines.',
+  description: 'Learn about Primegen Trading Corporation, a trusted supplier of industrial equipment, metal supply and metal fabrication services in Cavite, Philippines.',
   alternates: { canonical: '/about' },
 }
 

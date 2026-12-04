@@ -7,7 +7,7 @@ export const metadata = {
   // See about/page.tsx: the root layout's title template already appends
   // "| Primegen Trading Corporation" -- a manual suffix here doubled it up.
   title: 'Products',
-  description: 'Browse our full catalog of steel, cement, PPE, fencing, pipe fittings, and other construction products.',
+  description: 'Browse our full catalog of steel bars, pipes, cement, PPE, fencing, pipe fittings and other construction materials. Request a quote online.',
   // Canonicalize to the bare listing page regardless of ?q= -- there's no
   // reason to let search engines index every possible search query as a
   // separate URL competing with this one.

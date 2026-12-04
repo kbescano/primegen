@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { getPayloadClient } from '@/lib/getPayloadClient'
 import { safeJsonLdStringify } from '@/lib/safeJsonLd'
 import { cloudinaryOptimized } from '@/lib/cloudinaryUrl'
+import { BRAND, categoryDisplayName, productTitle, seoDescription, socialMetadata } from '@/lib/seo'
 import WeightCalculatorForm, { type CalcProduct } from '@/components/WeightCalculatorForm'
 import RelatedMaterialsGrid from '@/components/RelatedMaterialsCarousel'
 import ScrollReveal from '@/components/ScrollReveal'
@@ -47,35 +48,34 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     if (!result) return { title: 'Product Not Found', robots: { index: false, follow: false } }
     const material = result.doc
 
-    const categoryName = material.categoryRef?.label || material.category || ''
-    const title = categoryName ? `${material.name} -- ${categoryName}` : material.name
+    // A readable category name -- products that only have the old text slug
+    // used to leak it ("steel-fabrication") straight into the page title.
+    const categoryName = categoryDisplayName(material)
+    const title = productTitle(material.name, categoryName)
     // Prefer the product's own description (real, specific content -- good
-    // for search) over the generic boilerplate, which now only serves as a
-    // fallback for products that haven't had one filled in yet. Meta
-    // descriptions get truncated by Google past ~155-160 chars anyway, so
-    // long ones are trimmed here rather than left for Google to cut off
+    // for search) over the generic boilerplate, which serves as the fallback
+    // for products with no description or one too thin to mean anything (a
+    // bare "Steel Grating"). Either way it's trimmed at a word boundary to
+    // ~155 chars, where Google cuts results off, instead of left to be cut
     // mid-sentence.
-    const genericDescription = `${material.name} available from Primegen Trading Corporation -- trusted steel and construction materials supplier based in Imus, Cavite, delivering nationwide across the Philippines. Request a quote today.`
-    const description = material.description
-      ? material.description.length > 155
-        ? `${material.description.slice(0, 152).trim()}...`
-        : material.description
-      : genericDescription
+    const description = seoDescription(
+      material.description,
+      `${material.name} from ${BRAND}, steel and construction materials supplier in Imus, Cavite, delivering nationwide. Request a quote today.`,
+    )
     // Same canonical target the page body redirects legacy /products/<id>
     // URLs to -- declared here too so the <head> is correct even on the
     // request that's about to 301, and for any client that reads metadata
     // without following the redirect.
     const canonicalPath = `/products/${material.slug || material.id}`
+    const photo = material.photo?.url ? cloudinaryOptimized(material.photo.url) : null
 
     return {
       title,
       description,
       alternates: { canonical: canonicalPath },
-      openGraph: {
-        title,
-        description,
-        images: material.photo?.url ? [{ url: cloudinaryOptimized(material.photo.url)! }] : undefined,
-      },
+      // Share tags: always include an image (the product photo, else the site
+      // logo) plus the site name/locale/url a page-level openGraph would drop.
+      ...socialMetadata({ title, description, path: canonicalPath, image: photo }),
     }
   } catch {
     return { title: 'Product' }
@@ -125,7 +125,7 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
     redirect(`/products/${material.slug}`)
   }
 
-  const categoryLabel = material.categoryRef?.label || material.category || 'Products'
+  const categoryLabel = categoryDisplayName(material) || 'Products'
   const categoryId = typeof material.categoryRef === 'object' ? material.categoryRef?.id : material.categoryRef
 
   const related = await payload.find({
@@ -191,7 +191,14 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
               <TypewriterEffect text={categoryLabel} speed={30} delay={100} />
             </p>
             <h1 className="text-[40px] md:text-[56px] lg:text-[64px] font-medium tracking-tight text-[#fdfffc] leading-[0.95] uppercase min-h-[1.2em]">
-              <TypewriterEffect text={`${material.name}.`} speed={40} delay={300} />
+              {/* The animation below starts empty and types the name in, so the
+                  HTML a search engine first reads had an empty H1. This copy is
+                  always in the page (and is what screen readers read); the
+                  animated one is decoration only. */}
+              <span className="sr-only">{material.name}</span>
+              <span aria-hidden="true">
+                <TypewriterEffect text={`${material.name}.`} speed={40} delay={300} />
+              </span>
             </h1>
           </div>
 
@@ -358,7 +365,10 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
               <div>
                 <div className="w-8 h-[3px] bg-[#149911] mb-4 transition-all duration-700 ease-out group-hover/related:w-16" />
                 <h2 className="text-[32px] md:text-[40px] font-medium tracking-tight text-[#fdfffc] leading-none min-h-[1.2em]">
-                  <TypewriterEffect text="Related Products." speed={40} delay={400} />
+                  <span className="sr-only">Related Products</span>
+                  <span aria-hidden="true">
+                    <TypewriterEffect text="Related Products." speed={40} delay={400} />
+                  </span>
                 </h2>
               </div>
               <a href="/products" className="group/link inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#fdfffc]/80 hover:text-[#149911] transition-colors border-b border-transparent hover:border-[#149911] pb-1 min-h-[1.5em]">

@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { getPayloadClient } from '@/lib/getPayloadClient'
 import { safeJsonLdStringify } from '@/lib/safeJsonLd'
 import { cloudinaryOptimized } from '@/lib/cloudinaryUrl'
+import { BRAND, seoDescription, socialMetadata } from '@/lib/seo'
 
 export const revalidate = 60
 
@@ -41,20 +42,21 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     if (!category) return { title: 'Category Not Found', robots: { index: false, follow: false } }
 
     const title = category.label
-    const description =
-      category.description ||
-      `Browse ${category.label} from Primegen Trading Corporation -- trusted steel and construction materials supplier based in Imus, Cavite, delivering nationwide across the Philippines. Request a quote today.`
+    // Trimmed to ~155 chars (where Google cuts results off). The full text is
+    // still shown on the page itself; only the search-result snippet is shortened.
+    const description = seoDescription(
+      category.description,
+      `Browse ${category.label} from ${BRAND}, steel and construction materials supplier in Imus, Cavite, delivering nationwide. Request a quote today.`,
+    )
     const canonicalPath = `/products/category/${category.slug}`
+    const picture = category.image?.url ? cloudinaryOptimized(category.image.url) : null
 
     return {
       title,
       description,
       alternates: { canonical: canonicalPath },
-      openGraph: {
-        title,
-        description,
-        images: category.image?.url ? [{ url: cloudinaryOptimized(category.image.url)! }] : undefined,
-      },
+      // Includes the site name/locale/url and a fallback image -- see socialMetadata.
+      ...socialMetadata({ title, description, path: canonicalPath, image: picture }),
     }
   } catch {
     return { title: 'Category' }

@@ -29,7 +29,7 @@ export async function generateMetadata({
 
   return {
     title: 'Deliveries',
-    description: 'Recent deliveries completed by Primegen Trading Corporation across the Philippines.',
+    description: 'See recent steel and construction material deliveries completed by Primegen Trading Corporation across the Philippines, with photos of each delivery.',
     alternates: { canonical: '/deliveries' },
   }
 }
