@@ -3,6 +3,8 @@ import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import SiteHeader from '@/components/SiteHeader'
 import MobileContactBar from '@/components/MobileContactBar'
+import CategoryLinks from '@/components/CategoryLinks'
+import { getCategoryLinks } from '@/lib/cachedQueries'
 import Script from 'next/script'
 import { SITE } from '@/lib/site'
 import { TRACKING, googleTagEnabled } from '@/lib/tracking'
@@ -83,7 +85,7 @@ const localBusinessJsonLd = {
   image: `${SITE.url}/branding/primegen_trading_logo.png`,
   logo: `${SITE.url}/branding/primegen_trading_logo.png`,
   url: SITE.url,
-  telephone: SITE.phone.tel,
+  telephone: SITE.phone.markup,
   email: SITE.email,
   address: {
     '@type': 'PostalAddress',
@@ -117,7 +119,8 @@ const localBusinessJsonLd = {
   ...(SITE.mapUrl ? { hasMap: SITE.mapUrl } : {}),
 }
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const categoryLinks = await getCategoryLinks().catch(() => [])
   return (
     <html lang="en" className={inter.variable}>
       <head>
@@ -130,6 +133,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="pb-14 md:pb-0">
         <SiteHeader />
         <main>{children}</main>
+        <CategoryLinks categories={categoryLinks} />
         <MobileContactBar />
         {/* Google tag (Google Analytics), exactly as Google provides it. Only on the live
             site, never `next dev` or a preview deployment (lib/tracking.ts). This layout is

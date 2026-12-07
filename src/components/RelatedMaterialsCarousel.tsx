@@ -24,7 +24,7 @@ export default function RelatedMaterialsGrid({ products }: { products: Material[
           <div className="relative w-full aspect-[4/3] bg-[#f8f9f7] overflow-hidden">
             {m.photo?.url ? (
               <Image
-                src={cloudinaryOptimized(m.photo.url, 800)!}
+                src={cloudinaryOptimized(m.photo.url, 600, 'q_auto:eco')!}
                 alt={altOr(m.photo.alt, m.name)}
                 fill
                 className="object-cover transition-transform duration-[1.5s] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-105"

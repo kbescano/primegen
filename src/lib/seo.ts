@@ -36,12 +36,15 @@ export function categoryDisplayName(material: any): string {
 
 /**
  * Image alt text: the photo's own alt when it is a real description, otherwise
- * `fallback`. A one-word alt like "stiffener-plate" is just a file name, so it
- * is replaced.
+ * `fallback`. File-name-style labels are replaced: a single word or slug
+ * ("stiffener-plate"), or a short all-lowercase label ("t bar", "deformed bar").
  */
 export function altOr(alt: string | null | undefined, fallback: string): string {
   const a = (alt || '').trim()
-  return a && /\s/.test(a) ? a : fallback
+  if (!a || !/\s/.test(a)) return fallback
+  const words = a.split(/\s+/).length
+  const hasCapital = /[A-Z]/.test(a)
+  return hasCapital || words >= 4 ? a : fallback
 }
 
 /**

@@ -14,12 +14,17 @@ export const SITE = {
   // leads only; printed quotations, POs and delivery documents keep their own.
   phone: {
     display: '0947 150 5272',
-    // International format for tel: links and structured data.
+    // International format for tel: links.
     tel: '+639471505272',
+    // Format used in the business structured data (per the G1 clean-up list).
+    markup: '+63 947 150 5272',
   },
   // Opens a Viber chat with the same number (mobile; ignored by desktop browsers
   // without Viber installed).
   viberUrl: 'viber://chat?number=%2B639471505272',
+  // The Viber button should only be live once it is confirmed that the number is on
+  // Viber. Set to false to hide it (the Call button then fills the bar).
+  viberEnabled: true,
 
   email: 'sales@primegentradingcorp.com',
 

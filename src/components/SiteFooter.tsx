@@ -50,7 +50,8 @@ function ColumnTitle({ children }: { children: React.ReactNode }) {
 }
 
 export default function SiteFooter({ categories }: { categories: FooterCategory[] }) {
-  const topCategories = categories.slice(0, 6)
+  // Every category, so the footer links to all of the category pages.
+  const allCategories = categories
 
   return (
     <footer className="bg-[#05100d] text-[#fdfffc]">
@@ -145,9 +146,9 @@ export default function SiteFooter({ categories }: { categories: FooterCategory[
           </ScrollReveal>
 
           <ScrollReveal delay={260} direction="left">
-            <ColumnTitle>Popular categories</ColumnTitle>
-            <ul className="space-y-3">
-              {topCategories.map((c) => (
+            <ColumnTitle>Product categories</ColumnTitle>
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-3">
+              {allCategories.map((c) => (
                 <li key={c.id}>
                   <FooterLink href={`/products/category/${c.slug}`}>{c.label}</FooterLink>
                 </li>

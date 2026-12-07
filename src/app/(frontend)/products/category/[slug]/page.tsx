@@ -142,7 +142,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4">
             {products.map((product) => {
-              const imgUrl = cloudinaryOptimized(product.photo?.url, 800) || null
+              const imgUrl = cloudinaryOptimized(product.photo?.url, 600, 'q_auto:eco') || null
               return (
                 <div
                   key={product.id}

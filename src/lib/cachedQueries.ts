@@ -59,3 +59,69 @@ export function getSitemapData() {
     { revalidate: 3600 },
   )()
 }
+
+// Every category's page link, for the "Product categories" list shown on every
+// public page (internal links to all 15 category pages). Cached like the rest.
+export type CategoryLink = { slug: string; label: string }
+
+export function getCategoryLinks() {
+  return unstable_cache(
+    async (): Promise<CategoryLink[]> => {
+      const payload = await getPayloadClient()
+      const { docs } = await payload.find({
+        collection: 'categories',
+        sort: 'order',
+        limit: 100,
+        depth: 0,
+        select: { slug: true, label: true },
+      })
+      return (docs as any[])
+        .filter((c) => c.slug && c.label)
+        .map((c) => ({ slug: String(c.slug), label: String(c.label) }))
+    },
+    ['category-links'],
+    { revalidate: 3600 },
+  )()
+}
+
+// A light index of every product and category (ids, names, category links only),
+// used by product pages to pick their "related products" without loading the
+// whole catalogue each time.
+export type ProductIndexItem = {
+  id: string | number
+  name: string
+  categoryId: string | number | null
+  legacyCategory: string | null
+}
+export type CategoryIndexItem = { id: string | number; slug: string; label: string }
+
+export function getProductIndex() {
+  return unstable_cache(
+    async (): Promise<{ products: ProductIndexItem[]; categories: CategoryIndexItem[] }> => {
+      const payload = await getPayloadClient()
+      const [productsRes, categoriesRes] = await Promise.all([
+        payload.find({
+          collection: 'products',
+          limit: 1000,
+          depth: 0,
+          sort: 'name',
+          select: { name: true, categoryRef: true, category: true },
+        }),
+        payload.find({ collection: 'categories', limit: 100, depth: 0, select: { slug: true, label: true } }),
+      ])
+      return {
+        products: (productsRes.docs as any[]).map((p) => ({
+          id: p.id,
+          name: String(p.name || ''),
+          categoryId: p.categoryRef ?? null,
+          legacyCategory: p.category ?? null,
+        })),
+        categories: (categoriesRes.docs as any[])
+          .filter((c) => c.slug)
+          .map((c) => ({ id: c.id, slug: String(c.slug), label: String(c.label || c.slug) })),
+      }
+    },
+    ['product-index'],
+    { revalidate: 300 },
+  )()
+}

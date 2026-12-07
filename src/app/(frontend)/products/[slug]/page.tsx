@@ -8,6 +8,8 @@ import { BRAND, altOr, categoryDisplayName, productTitle, seoDescription, social
 import { SITE } from '@/lib/site'
 import { DEFAULT_DELIVERY, getProductExtra } from '@/content/productDetails'
 import Breadcrumbs from '@/components/Breadcrumbs'
+import { getProductIndex } from '@/lib/cachedQueries'
+import { pickRelated } from '@/lib/related'
 import TrackedLink from '@/components/TrackedLink'
 import ProductFacts from '@/components/ProductFacts'
 import WeightCalculatorForm, { type CalcProduct } from '@/components/WeightCalculatorForm'
@@ -130,21 +132,43 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
     redirect(`/products/${material.slug}`)
   }
 
-  const categoryLabel = categoryDisplayName(material) || 'Products'
-  const categoryId = typeof material.categoryRef === 'object' ? material.categoryRef?.id : material.categoryRef
+  // This product's category page. Most products are linked to a category; a few only
+  // have the old category code, which matches a category page's slug exactly -- so
+  // they still get a category link, a breadcrumb and related products from it.
+  const index = await getProductIndex()
+  const linkedId = typeof material.categoryRef === 'object' ? material.categoryRef?.id : material.categoryRef
+  const categoryDoc =
+    index.categories.find((c) => linkedId != null && String(c.id) === String(linkedId)) ||
+    index.categories.find((c) => c.slug === material.category) ||
+    null
+  const categoryLabel = categoryDoc?.label || categoryDisplayName(material) || 'Products'
 
-  const related = await payload.find({
-    collection: 'products',
-    where: {
-      and: [
-        categoryId
-          ? { categoryRef: { equals: categoryId } }
-          : { category: { equals: material.category } },
-        { id: { not_equals: material.id } },
-      ],
-    },
-    limit: 8,
-  })
+  // Related products: the next four in this category (name order, wrapping round), so
+  // every product gets the same number of links in (see lib/related.ts).
+  const categoryKeyOf = (p: { categoryId: string | number | null; legacyCategory: string | null }) =>
+    p.categoryId != null
+      ? String(p.categoryId)
+      : index.categories.find((c) => c.slug === p.legacyCategory)?.id != null
+        ? String(index.categories.find((c) => c.slug === p.legacyCategory)!.id)
+        : null
+  const familyKey = categoryDoc ? String(categoryDoc.id) : null
+  const family = familyKey ? index.products.filter((p) => categoryKeyOf(p) === familyKey) : []
+  const picked = pickRelated(family, index.products, material.id, 4)
+  const relatedDocs = picked.length
+    ? (
+        await payload.find({
+          collection: 'products',
+          where: { id: { in: picked.map((p) => p.id) } },
+          limit: picked.length,
+        })
+      ).docs
+    : []
+  // find() doesn't keep the order it was asked in; put them back.
+  const related = {
+    docs: picked
+      .map((p) => (relatedDocs as any[]).find((d) => String(d.id) === String(p.id)))
+      .filter(Boolean),
+  }
 
   const materialNameLower = material.name?.toLowerCase() || ''
   const calcProduct: CalcProduct | null = APPLICABLE_PRODUCTS.find(
@@ -153,7 +177,7 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
 
   const images = [material.photo, material.hoverPhoto]
     .filter((p: any) => p?.url)
-    .map((p: any) => ({ ...p, url: cloudinaryOptimized(p.url, 1200) }))
+    .map((p: any) => ({ ...p, url: cloudinaryOptimized(p.url, 900, 'q_auto:eco') }))
 
   const productUrl = `/products/${material.slug || material.id}`
   const extra = getProductExtra(material.slug)
@@ -180,10 +204,9 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
 
   // Home > Products > Category > this product. The category crumb only appears
   // for products that are linked to a real category page.
-  const categoryCrumb =
-    typeof material.categoryRef === 'object' && material.categoryRef?.slug
-      ? [{ name: material.categoryRef.label || categoryLabel, href: `/products/category/${material.categoryRef.slug}` }]
-      : []
+  const categoryCrumb = categoryDoc
+    ? [{ name: categoryDoc.label, href: `/products/category/${categoryDoc.slug}` }]
+    : []
   const crumbs = [
     { name: 'Home', href: '/' },
     { name: 'Products', href: '/products' },

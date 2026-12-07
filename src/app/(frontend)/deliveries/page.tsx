@@ -25,11 +25,10 @@ export async function generateMetadata({
     return {
       title: `Deliveries in ${location}`,
       description: `Real steel and construction material deliveries completed by Primegen Trading Corporation in ${location}. See photos and proof of every delivery.`,
-      // Each location has its own title/description above and is genuinely
-      // distinct, locally-relevant content -- self-canonicalize (rather
-      // than pointing at the bare /deliveries) so these can be indexed as
-      // their own local-SEO landing pages instead of being folded away.
-      alternates: { canonical: `/deliveries?location=${encodeURIComponent(location)}` },
+      // The ~40 location-filtered versions are thin, near-duplicate pages
+      // (the same list, narrowed). Their canonical tag points at /deliveries so Google
+      // treats /deliveries as the one main page (G1 clean-up list, item 3).
+      alternates: { canonical: '/deliveries' },
     }
   }
 

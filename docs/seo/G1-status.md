@@ -47,6 +47,17 @@ Legend: **Live** = already deployed and checked on the live site. **Built** = in
 | Sitemap URLs returning 200 | 91 of 91 | 91 of 91 |
 | Rank Math score (homepage, product page) | 92, 92 | same: the tool's own Mobile Speed test fails, which caps it at 92 |
 
+## G1 Clean-up List (Penn, Dec 5): status of each item
+
+| # | Item | Status |
+|---|---|---|
+| 1 | Replace both old numbers with (0947) 150 5272; add mobile call and Viber buttons | **Done.** 0 of 91 pages show an old number; every page has the new `tel:` link, the Call/Viber bar and the business markup telephone `+63 947 150 5272`; the About link now dials. **Before the Viber button stays live: Nica must confirm the number is on Viber.** To hide it meanwhile, set `viberEnabled: false` in `src/lib/site.ts`. |
+| 2 | Limit image widths in the Cloudinary addresses | **Done, in code.** Every image has a width cap; catalog photos also use Cloudinary's lighter `q_auto:eco`. All 397 images measure under 200 KB (the list had 9 over). The Gabion Wire Mesh photo is so detailed it needs a smaller cap of its own (`HEAVY_SOURCES` in `src/lib/cloudinaryUrl.ts`). |
+| 3 | Point the delivery filter pages' canonical to /deliveries | **Done.** All 40 filtered versions now name `/deliveries` as the main page. Merging the duplicate location names in Payload is not part of this change. |
+| 4 | Category links in the footer; related products on product pages | **Done.** A "Product categories" list with all 15 links is on every page (and in the home footer). Each product links to its category (all 70, including the 14 that only had the old category code) and to 4 related products, spread evenly so no product is left out. Pages with 2 or fewer links in: 0 of 15 categories (was 12) and 1 of 70 products (was 13). |
+| 5 | Replace file-style alt text with plain descriptions | **Done in the template.** Product, related and featured images use a plain description (product name and category) whenever the stored alt looks like a file name or a short lowercase label such as "t bar". Rewriting the stored alt texts themselves is not part of this change. |
+| – | Duplicate title: category and product "Sheet Pile" | Left for the titles and descriptions spreadsheet (Day 3), as the list says. |
+
 ## What you do to finish tracking (from the Tracking Setup guide)
 
 The code for steps 2–4 of the guide is done. What is left is yours:
