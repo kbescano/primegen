@@ -6,6 +6,7 @@ import { getPayloadClient } from '@/lib/getPayloadClient'
 import { safeJsonLdStringify } from '@/lib/safeJsonLd'
 import { cloudinaryOptimized } from '@/lib/cloudinaryUrl'
 import { BRAND, seoDescription, socialMetadata } from '@/lib/seo'
+import Breadcrumbs from '@/components/Breadcrumbs'
 
 export const revalidate = 60
 
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       `Browse ${category.label} from ${BRAND}, steel and construction materials supplier in Imus, Cavite, delivering nationwide. Request a quote today.`,
     )
     const canonicalPath = `/products/category/${category.slug}`
-    const picture = category.image?.url ? cloudinaryOptimized(category.image.url) : null
+    const picture = category.image?.url ? cloudinaryOptimized(category.image.url, 1200) : null
 
     return {
       title,
@@ -113,12 +114,14 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
 
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 relative z-10">
         <div className="mb-8 md:mb-12">
-          <Link
-            href="/products"
-            className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#fdfffc]/50 hover:text-[#149911] transition-colors mb-6"
-          >
-            &larr; All Products
-          </Link>
+          <Breadcrumbs
+            className="mb-6"
+            items={[
+              { name: 'Home', href: '/' },
+              { name: 'Products', href: '/products' },
+              { name: category.label, href: `/products/category/${category.slug}` },
+            ]}
+          />
           <h1 className="text-[32px] sm:text-[40px] md:text-[56px] font-medium text-[#fdfffc] tracking-tight leading-none mb-3 md:mb-4">
             {category.label}
           </h1>
@@ -139,7 +142,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4">
             {products.map((product) => {
-              const imgUrl = cloudinaryOptimized(product.photo?.url) || null
+              const imgUrl = cloudinaryOptimized(product.photo?.url, 800) || null
               return (
                 <div
                   key={product.id}

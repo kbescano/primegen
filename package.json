@@ -21,6 +21,7 @@
     "otpauth": "^9.5.2",
     "payload": "3.86.0",
     "payload-storage-cloudinary": "^1.1.0",
+    "posthog-js": "^1.457.6",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

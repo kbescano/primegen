@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import KineticText from '@/components/KineticText'
 import Magnetic from '@/components/Magnetic'
+import { track } from '@/lib/track'
 
 export type HeroSlide = {
   id: string | number
@@ -283,6 +284,9 @@ export default function CinematicVideoHero({ slides: rawSlides }: { slides: Hero
                   </Magnetic>
                   <Link
                     href={slide.href || '#'}
+                    onClick={() => {
+                      if (slide.href?.startsWith('/quote')) track('quote_click', 'home')
+                    }}
                     className="flex-1 sm:flex-none text-center px-2 sm:px-8 py-3.5 bg-transparent border border-[#fdfffc]/30 text-[#fdfffc] text-[11px] sm:text-[12px] md:text-[14px] font-bold tracking-wide rounded-lg hover:bg-[#fdfffc]/10 transition-colors duration-300 whitespace-nowrap"
                   >
                     {slide.cta}

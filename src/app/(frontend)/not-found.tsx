@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { SITE, PHONE_HREF } from '@/lib/site'
+import TrackedLink from '@/components/TrackedLink'
 
 export const metadata = {
   title: 'Page Not Found',
@@ -38,11 +40,11 @@ export default function NotFound() {
         </div>
 
         <div className="mt-16 pt-10 border-t border-[#fdfffc]/10 flex flex-col sm:flex-row items-center justify-center gap-x-8 gap-y-3 text-[13px]">
-          <a href="tel:+639171859127" className="text-[#2dd4bf] hover:text-[#5eead4] font-medium transition-colors">
-            0917-185-9127
-          </a>
-          <a href="mailto:sales@primegentradingcorp.com" className="text-[#2dd4bf] hover:text-[#5eead4] font-medium transition-colors">
-            sales@primegentradingcorp.com
+          <TrackedLink href={PHONE_HREF} event="call_click" location="not_found" className="text-[#2dd4bf] hover:text-[#5eead4] font-medium transition-colors">
+            {SITE.phone.display}
+          </TrackedLink>
+          <a href={`mailto:${SITE.email}`} className="text-[#2dd4bf] hover:text-[#5eead4] font-medium transition-colors">
+            {SITE.email}
           </a>
         </div>
       </div>

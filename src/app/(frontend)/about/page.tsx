@@ -3,6 +3,8 @@ import { getPayloadClient } from '@/lib/getPayloadClient'
 import { safeJsonLdStringify } from '@/lib/safeJsonLd'
 import ScrollReveal from '@/components/ScrollReveal'
 import TypewriterText from '@/components/TypewriterReveal'
+import { SITE, PHONE_HREF } from '@/lib/site'
+import TrackedLink from '@/components/TrackedLink'
 
 export const revalidate = 60
 
@@ -43,7 +45,9 @@ export default async function AboutPage() {
   const title = info?.title || 'About Primegen Trading Corporation'
   const description = info?.description || 'Add a company description in the admin panel under Globals -> About Page.'
   const address = info?.address || 'Add your address in the admin panel.'
-  const phone = info?.phone
+  // The website shows one phone number everywhere (lib/site.ts). The admin's
+  // About Page phone field held two numbers and made an unusable tel: link.
+  const phone = SITE.phone.display
   const email = info?.email
   const mapEmbedUrl = info?.mapEmbedUrl
 
@@ -133,12 +137,14 @@ export default async function AboutPage() {
           <p className="text-[18px] md:text-[22px] text-[#fdfffc] font-bold leading-snug max-w-[520px]">
             Message us today and let Primegen Trading Corp. be your trusted supplier for all your industrial and construction needs.
           </p>
-          <Link
+          <TrackedLink
             href="/quote"
+            event="quote_click"
+            location="about"
             className="inline-flex items-center justify-center px-8 py-4 bg-[#05100d] text-[#fdfffc] font-bold uppercase tracking-wide text-[13px] rounded-xl hover:bg-[#0a1a15] transition-colors flex-shrink-0 w-fit"
           >
             Get a Quote
-          </Link>
+          </TrackedLink>
         </ScrollReveal>
 
         {/* ===== FAQ ===== */}
@@ -188,9 +194,13 @@ export default async function AboutPage() {
               {phone && (
                 <div className="border-b border-[#fdfffc]/10 pb-6">
                   <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#fdfffc]/40 mb-2">Phone</p>
-                  <p className="m-0"><a href={`tel:${phone}`} className="text-[#2dd4bf] hover:text-[#5eead4] font-bold text-[15px] transition-colors">{phone}</a></p>
+                  <p className="m-0"><TrackedLink href={PHONE_HREF} event="call_click" location="about" className="text-[#2dd4bf] hover:text-[#5eead4] font-bold text-[15px] transition-colors">{phone}</TrackedLink></p>
                 </div>
               )}
+              <div className="border-b border-[#fdfffc]/10 pb-6">
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#fdfffc]/40 mb-2">Hours</p>
+                <p className="m-0 text-[15px] font-medium text-[#fdfffc]">{SITE.hours.display}</p>
+              </div>
               {email && (
                 <div className="border-b border-[#fdfffc]/10 pb-6">
                   <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#fdfffc]/40 mb-2">Email</p>

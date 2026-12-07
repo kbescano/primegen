@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { cloudinaryOptimized } from "@/lib/cloudinaryUrl";
+import { altOr } from "@/lib/seo";
 
 type Category = {
   id: string | number;
@@ -136,7 +137,7 @@ function CategoryCard({
         ) : cat.image?.url ? (
           <Image
             src={cloudinaryOptimized(cat.image.url, 1000) || cat.image.url}
-            alt={cat.image.alt || cat.label}
+            alt={altOr(cat.image.alt, cat.label)}
             fill
             className="object-cover transition-all duration-[2s] ease-[cubic-bezier(0.25,1,0.5,1)] scale-105 lg:group-hover:scale-110 opacity-70 lg:group-hover:opacity-100 filter lg:group-hover:brightness-110 pointer-events-none"
             sizes={isFeatured ? "(max-width: 640px) 100vw, 50vw" : "(max-width: 640px) 50vw, 25vw"}

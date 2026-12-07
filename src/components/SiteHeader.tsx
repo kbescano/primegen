@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { SITE, PHONE_HREF } from '@/lib/site'
+import { track } from '@/lib/track'
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
@@ -138,18 +140,17 @@ export default function SiteHeader() {
             {/* Sleek Inline Contact Info */}
             <div className="flex flex-col items-end mr-5 pr-5 border-r border-[#fdfffc]/15">
               <div className="flex items-center gap-2.5 text-[10px] font-medium tracking-wider text-[#fdfffc]/90 mb-0.5">
-                <a href="tel:09171859127" className="hover:text-[#149911] transition-colors">0917-185-9127</a>
-                <span className="w-1 h-1 rounded-full bg-[#fdfffc]/20" />
-                <a href="tel:09171339515" className="hover:text-[#149911] transition-colors">0917-133-9515</a>
+                <a href={PHONE_HREF} onClick={() => track("call_click", "header")} className="hover:text-[#149911] transition-colors">{SITE.phone.display}</a>
               </div>
-              <a href="mailto:sales@primegentradingcorp.com" className="text-[9px] font-medium tracking-widest text-[#fdfffc]/50 hover:text-[#fdfffc] transition-colors">
-                sales@primegentradingcorp.com
+              <a href={`mailto:${SITE.email}`} className="text-[9px] font-medium tracking-widest text-[#fdfffc]/50 hover:text-[#fdfffc] transition-colors">
+                {SITE.email}
               </a>
             </div>
 
             {/* Vibrant CTA Button */}
             <Link
               href="/quote"
+              onClick={() => track("quote_click", "header")}
               className="px-5 py-2 bg-[#149911] text-white text-[10px] font-semibold rounded-lg hover:bg-[#107e0e] transition-colors shadow-[0_4px_14px_rgba(20,153,17,0.25)] outline-none"
             >
               Request a quote
@@ -218,7 +219,10 @@ export default function SiteHeader() {
             style={{
               transitionDelay: `${open ? NAV_LINKS.length * 100 + 150 : 0}ms`,
             }}
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              track("quote_click", "header");
+              setOpen(false);
+            }}
           >
             Request a Quote
             <svg
@@ -237,7 +241,8 @@ export default function SiteHeader() {
       </div>
 
       {/* Mobile Floating Contact (Sleek FAB - Updated to Dark Theme) */}
-      <div className="lg:hidden fixed bottom-4 sm:bottom-6 right-4 sm:right-6 z-[60] flex flex-col items-end pointer-events-none">
+      {/* bottom-20 on phones lifts this above the fixed call/Viber bar (MobileContactBar). */}
+      <div className="lg:hidden fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-[60] flex flex-col items-end pointer-events-none">
         <div
           className={`mb-3 sm:mb-4 p-5 sm:p-6 bg-[#01172f] backdrop-blur-xl border border-white/10 shadow-2xl rounded-xl w-[240px] sm:w-[260px] origin-bottom-right transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]
             ${contactOpen ? "opacity-100 scale-100 pointer-events-auto" : "opacity-0 scale-95 pointer-events-none"}
@@ -250,16 +255,11 @@ export default function SiteHeader() {
               </span>
               <div className="flex flex-col gap-2.5 sm:gap-3">
                 <a
-                  href="tel:09171859127"
+                  href={PHONE_HREF}
+                  onClick={() => track("call_click", "floating_button")}
                   className="text-[13px] sm:text-[14px] tracking-widest text-white active:text-[#149911] transition-colors"
                 >
-                  0917-185-9127
-                </a>
-                <a
-                  href="tel:09171339515"
-                  className="text-[13px] sm:text-[14px] tracking-widest text-white active:text-[#149911] transition-colors"
-                >
-                  0917-133-9515
+                  {SITE.phone.display}
                 </a>
               </div>
             </div>
@@ -268,10 +268,10 @@ export default function SiteHeader() {
                 Email
               </span>
               <a
-                href="mailto:sales@primegentradingcorp.com"
+                href={`mailto:${SITE.email}`}
                 className="text-[10px] sm:text-[11px] tracking-wide text-white active:text-[#149911] transition-colors break-all"
               >
-                sales@primegentradingcorp.com
+                {SITE.email}
               </a>
             </div>
           </div>

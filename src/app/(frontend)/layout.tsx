@@ -2,6 +2,10 @@ import type { ReactNode } from 'react'
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import SiteHeader from '@/components/SiteHeader'
+import MobileContactBar from '@/components/MobileContactBar'
+import Script from 'next/script'
+import { SITE } from '@/lib/site'
+import { TRACKING, googleTagEnabled } from '@/lib/tracking'
 import { safeJsonLdStringify } from '@/lib/safeJsonLd'
 import './globals.css'
 
@@ -16,7 +20,7 @@ const inter = Inter({
   variable: '--font-inter',
 })
 
-const siteUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'
+const siteUrl = SITE.url
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -35,6 +39,11 @@ export const metadata: Metadata = {
   description:
     'Primegen Trading Corporation supplies steel bars, pipes, roofing, fencing, and PPE to contractors across Cavite and the Philippines. Request a quote today.',
   alternates: { canonical: '/' },
+  // Optional extra Search Console ownership check by HTML tag. The site is verified by a
+  // DNS record instead, so this stays empty unless NEXT_PUBLIC_GSC_VERIFICATION is set.
+  ...(process.env.NEXT_PUBLIC_GSC_VERIFICATION
+    ? { verification: { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION } }
+    : {}),
   openGraph: {
     type: 'website',
     locale: 'en_PH',
@@ -67,29 +76,45 @@ export const metadata: Metadata = {
 const localBusinessJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'HardwareStore',
-  name: 'Primegen Trading Corporation',
-  image: `${siteUrl}/branding/primegen_trading_logo.png`,
-  url: siteUrl,
-  telephone: '+63-917-185-9127',
-  email: 'sales@primegentradingcorp.com',
+  '@id': `${SITE.url}/#business`,
+  name: SITE.name,
+  description:
+    'Supplier of steel bars, pipes, roofing, fencing, and PPE to contractors across Cavite and the Philippines.',
+  image: `${SITE.url}/branding/primegen_trading_logo.png`,
+  logo: `${SITE.url}/branding/primegen_trading_logo.png`,
+  url: SITE.url,
+  telephone: SITE.phone.tel,
+  email: SITE.email,
   address: {
     '@type': 'PostalAddress',
-    streetAddress: 'Southern City Homes, YG Building, Cebu St, 4 Tanzang Luma',
-    addressLocality: 'Imus',
-    addressRegion: 'Cavite',
-    postalCode: '4103',
-    addressCountry: 'PH',
+    streetAddress: SITE.address.street,
+    addressLocality: SITE.address.locality,
+    addressRegion: SITE.address.region,
+    postalCode: SITE.address.postalCode,
+    addressCountry: SITE.address.country,
   },
   geo: {
     '@type': 'GeoCoordinates',
-    latitude: 14.4297,
-    longitude: 120.9367,
+    latitude: SITE.geo.latitude,
+    longitude: SITE.geo.longitude,
   },
   areaServed: {
     '@type': 'Country',
     name: 'Philippines',
   },
   priceRange: '$$',
+  // Open weekdays only (see lib/site.ts).
+  openingHoursSpecification: [
+    {
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: SITE.hours.days,
+      opens: SITE.hours.opens,
+      closes: SITE.hours.closes,
+    },
+  ],
+  // Added only once these are configured (see lib/site.ts).
+  ...(SITE.facebookUrl ? { sameAs: [SITE.facebookUrl] } : {}),
+  ...(SITE.mapUrl ? { hasMap: SITE.mapUrl } : {}),
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -101,9 +126,27 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(localBusinessJsonLd) }}
         />
       </head>
-      <body>
+      {/* pb-14 (phones only) keeps the page's last line clear of the fixed call/Viber bar. */}
+      <body className="pb-14 md:pb-0">
         <SiteHeader />
         <main>{children}</main>
+        <MobileContactBar />
+        {/* Google tag (Google Analytics), exactly as Google provides it. Only on the live
+            site, never `next dev` or a preview deployment (lib/tracking.ts). This layout is
+            the public website's only -- the admin has its own layout, so it is never tracked. */}
+        {googleTagEnabled() && (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${TRACKING.googleTagId}`}
+              strategy="afterInteractive"
+            />
+            <Script id="google-tag" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`}
+            </Script>
+          </>
+        )}
       </body>
     </html>
   )

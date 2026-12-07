@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { SITE, PHONE_HREF } from '@/lib/site'
+import TrackedLink from '@/components/TrackedLink'
 import ScrollReveal from '@/components/ScrollReveal'
 import KineticText from '@/components/KineticText'
 import Magnetic from '@/components/Magnetic'
@@ -16,13 +18,24 @@ const NAV = [
 
 // Link with an underline that draws in from the left and a nudge on hover.
 function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
+  const className =
+    "group relative inline-block text-[13px] text-[#fdfffc]/65 transition-all duration-300 hover:translate-x-1 hover:text-[#fdfffc]"
+  const underline = (
+    <span className="absolute -bottom-0.5 left-0 h-px w-full origin-left scale-x-0 bg-[#2fd02b] transition-transform duration-300 group-hover:scale-x-100" />
+  )
+  // "Request a quote" is one of the counted buttons.
+  if (href === '/quote') {
+    return (
+      <TrackedLink href={href} event="quote_click" location="footer" className={className}>
+        {children}
+        {underline}
+      </TrackedLink>
+    )
+  }
   return (
-    <Link
-      href={href}
-      className="group relative inline-block text-[13px] text-[#fdfffc]/65 transition-all duration-300 hover:translate-x-1 hover:text-[#fdfffc]"
-    >
+    <Link href={href} className={className}>
       {children}
-      <span className="absolute -bottom-0.5 left-0 h-px w-full origin-left scale-x-0 bg-[#2fd02b] transition-transform duration-300 group-hover:scale-x-100" />
+      {underline}
     </Link>
   )
 }
@@ -81,20 +94,24 @@ export default function SiteFooter({ categories }: { categories: FooterCategory[
 
               <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-6">
                 <Magnetic fill className="w-full sm:w-auto">
-                  <Link
+                  <TrackedLink
                     href="/quote"
+                    event="quote_click"
+                    location="footer"
                     className="fx-weld block rounded-sm bg-[#149911] px-9 py-4 text-[13px] font-bold uppercase tracking-[0.12em] text-white shadow-[0_10px_30px_-8px_rgba(20,153,17,0.6)] transition-colors duration-300 hover:bg-[#10750e] md:text-[14px]"
                   >
                     Request a quote &rarr;
-                  </Link>
+                  </TrackedLink>
                 </Magnetic>
                 <Magnetic fill className="w-full sm:w-auto">
-                  <a
-                    href="tel:09171859127"
+                  <TrackedLink
+                    href={PHONE_HREF}
+                    event="call_click"
+                    location="footer"
                     className="fx-weld block rounded-sm border border-[#fdfffc]/30 px-9 py-4 text-[13px] font-bold uppercase tracking-[0.12em] text-[#fdfffc] transition-colors duration-300 hover:border-[#2fd02b]/60 hover:bg-[#fdfffc]/10 md:text-[14px]"
                   >
-                    Call 0917-185-9127
-                  </a>
+                    Call {SITE.phone.display}
+                  </TrackedLink>
                 </Magnetic>
               </div>
             </div>
@@ -142,18 +159,18 @@ export default function SiteFooter({ categories }: { categories: FooterCategory[
             <ColumnTitle>Contact</ColumnTitle>
             <ul className="space-y-3 text-[13px] text-[#fdfffc]/65">
               <li>
-                <a href="tel:09171859127" className="transition-colors hover:text-[#2fd02b]">0917-185-9127</a>
+                <TrackedLink href={PHONE_HREF} event="call_click" location="footer" className="transition-colors hover:text-[#2fd02b]">{SITE.phone.display}</TrackedLink>
               </li>
               <li>
-                <a href="tel:09171339515" className="transition-colors hover:text-[#2fd02b]">0917-133-9515</a>
-              </li>
-              <li>
-                <a href="mailto:sales@primegentradingcorp.com" className="break-all transition-colors hover:text-[#2fd02b]">
-                  sales@primegentradingcorp.com
+                <a href={`mailto:${SITE.email}`} className="break-all transition-colors hover:text-[#2fd02b]">
+                  {SITE.email}
                 </a>
               </li>
               <li className="leading-relaxed text-[#fdfffc]/50">
                 Southern City Homes, YG Building, Cebu St, 4 Tanzang Luma, Imus, Cavite 4103
+              </li>
+              <li className="leading-relaxed text-[#fdfffc]/50">
+                Open {SITE.hours.display}
               </li>
             </ul>
           </ScrollReveal>

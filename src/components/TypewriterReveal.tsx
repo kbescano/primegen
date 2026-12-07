@@ -11,6 +11,7 @@ export type TypewriterLine = {
 
 export default function TypewriterEffect({
   text,
+  srText,
   className,
   speed = 30,
   delay = 0,
@@ -19,6 +20,12 @@ export default function TypewriterEffect({
 }: {
   // Legacy Single-line mode
   text?: string;
+  /**
+   * The text search engines and screen readers get, when it should differ from
+   * what is typed on screen (e.g. a heading typed with a trailing full stop).
+   * Defaults to `text`.
+   */
+  srText?: string;
   className?: string;
   speed?: number;
   delay?: number;
@@ -75,40 +82,59 @@ export default function TypewriterEffect({
   }, [started, lines, text, currentLineIndex, displayed, speed]);
 
   // Render Multi-line
+  //
+  // The typing animation starts empty and fills in over time, so on its own the
+  // HTML a search engine first reads (and what a screen reader announces) would
+  // be missing this text. Every line is therefore also present in full, visually
+  // hidden, with its proper heading/paragraph tag; the animated copy is purely
+  // visual (aria-hidden, plain <div>s so there are no empty or duplicate headings).
   if (lines && lines.length > 0) {
     return (
       <div className={containerClassName}>
-        {lines.map((line, idx) => {
-          const Tag = line.as || "p";
-          const isCurrent = idx === currentLineIndex;
-          const isPast = idx < currentLineIndex;
-          const isLast = idx === lines.length - 1;
-          const isFinished = currentLineIndex >= lines.length;
+        <div className="sr-only">
+          {lines.map((line, idx) => {
+            const Tag = line.as || "p";
+            return <Tag key={idx}>{line.text}</Tag>;
+          })}
+        </div>
+        <div aria-hidden="true">
+          {lines.map((line, idx) => {
+            const isCurrent = idx === currentLineIndex;
+            const isPast = idx < currentLineIndex;
+            const isLast = idx === lines.length - 1;
+            const isFinished = currentLineIndex >= lines.length;
 
-          // Hide lines we haven't typed yet
-          if (!isPast && !isCurrent && !isFinished) return null;
+            // Hide lines we haven't typed yet
+            if (!isPast && !isCurrent && !isFinished) return null;
 
-          const content = isPast || isFinished ? line.text : displayed;
-          const showCursor = (isCurrent && started) || (isLast && isFinished);
+            const content = isPast || isFinished ? line.text : displayed;
+            const showCursor = (isCurrent && started) || (isLast && isFinished);
 
-          return (
-            <Tag key={idx} className={line.className}>
-              {content}
-              {showCursor && (
-                <span className="inline-block w-[3px] h-[0.8em] bg-[#149911] ml-1 animate-pulse align-middle translate-y-[-10%]" />
-              )}
-            </Tag>
-          );
-        })}
+            return (
+              <div key={idx} className={line.className}>
+                {content}
+                {showCursor && (
+                  <span className="inline-block w-[3px] h-[0.8em] bg-[#149911] ml-1 animate-pulse align-middle translate-y-[-10%]" />
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
     );
   }
 
   // Render Single-line Fallback
+  // Full text for search engines and screen readers (see the multi-line note
+  // above); the typed copy is decoration.
+  const realText = srText ?? text;
   return (
     <span className={className}>
-      {displayed}
-      <span className="inline-block w-[3px] h-[0.8em] bg-[#149911] ml-1 animate-pulse align-middle translate-y-[-10%]" />
+      {realText && <span className="sr-only">{realText}</span>}
+      <span aria-hidden="true">
+        {displayed}
+        <span className="inline-block w-[3px] h-[0.8em] bg-[#149911] ml-1 animate-pulse align-middle translate-y-[-10%]" />
+      </span>
     </span>
   );
 }

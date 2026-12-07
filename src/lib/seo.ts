@@ -35,6 +35,16 @@ export function categoryDisplayName(material: any): string {
 }
 
 /**
+ * Image alt text: the photo's own alt when it is a real description, otherwise
+ * `fallback`. A one-word alt like "stiffener-plate" is just a file name, so it
+ * is replaced.
+ */
+export function altOr(alt: string | null | undefined, fallback: string): string {
+  const a = (alt || '').trim()
+  return a && /\s/.test(a) ? a : fallback
+}
+
+/**
  * "Name - Category" when it still fits in a search-result title once the site
  * name is added; otherwise just the name (a clean title beats a cut-off one).
  */

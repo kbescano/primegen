@@ -4,7 +4,12 @@ import { notFound, redirect } from 'next/navigation'
 import { getPayloadClient } from '@/lib/getPayloadClient'
 import { safeJsonLdStringify } from '@/lib/safeJsonLd'
 import { cloudinaryOptimized } from '@/lib/cloudinaryUrl'
-import { BRAND, categoryDisplayName, productTitle, seoDescription, socialMetadata } from '@/lib/seo'
+import { BRAND, altOr, categoryDisplayName, productTitle, seoDescription, socialMetadata } from '@/lib/seo'
+import { SITE } from '@/lib/site'
+import { DEFAULT_DELIVERY, getProductExtra } from '@/content/productDetails'
+import Breadcrumbs from '@/components/Breadcrumbs'
+import TrackedLink from '@/components/TrackedLink'
+import ProductFacts from '@/components/ProductFacts'
 import WeightCalculatorForm, { type CalcProduct } from '@/components/WeightCalculatorForm'
 import RelatedMaterialsGrid from '@/components/RelatedMaterialsCarousel'
 import ScrollReveal from '@/components/ScrollReveal'
@@ -67,7 +72,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     // request that's about to 301, and for any client that reads metadata
     // without following the redirect.
     const canonicalPath = `/products/${material.slug || material.id}`
-    const photo = material.photo?.url ? cloudinaryOptimized(material.photo.url) : null
+    const photo = material.photo?.url ? cloudinaryOptimized(material.photo.url, 1200) : null
 
     return {
       title,
@@ -148,11 +153,17 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
 
   const images = [material.photo, material.hoverPhoto]
     .filter((p: any) => p?.url)
-    .map((p: any) => ({ ...p, url: cloudinaryOptimized(p.url) }))
+    .map((p: any) => ({ ...p, url: cloudinaryOptimized(p.url, 1200) }))
 
+  const productUrl = `/products/${material.slug || material.id}`
+  const extra = getProductExtra(material.slug)
+
+  // Only properties that belong to a schema.org Product. (An earlier version put
+  // `availability` here, which is a property of an Offer, not a Product.)
   const productJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
+    '@id': `${SITE.url}${productUrl}#product`,
     name: material.name,
     description:
       material.description ||
@@ -163,11 +174,30 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
       name: 'Primegen Trading Corporation',
     },
     category: categoryLabel,
-    availability: material.inStock
-      ? 'https://schema.org/InStock'
-      : 'https://schema.org/OutOfStock',
-    url: `${process.env.NEXT_PUBLIC_SERVER_URL || ''}/products/${material.slug || material.id}`,
+    ...(material.material?.trim() ? { material: material.material.trim() } : {}),
+    url: `${SITE.url}${productUrl}`,
   }
+
+  // Home > Products > Category > this product. The category crumb only appears
+  // for products that are linked to a real category page.
+  const categoryCrumb =
+    typeof material.categoryRef === 'object' && material.categoryRef?.slug
+      ? [{ name: material.categoryRef.label || categoryLabel, href: `/products/category/${material.categoryRef.slug}` }]
+      : []
+  const crumbs = [
+    { name: 'Home', href: '/' },
+    { name: 'Products', href: '/products' },
+    ...categoryCrumb,
+    { name: material.name, href: productUrl },
+  ]
+
+  // Alt text that says what the picture is (name + category), unless the photo
+  // record already has a real description. File-name-style alts ("stiffener-plate")
+  // are replaced.
+  const imageAlt = altOr(
+    images[0]?.alt,
+    categoryLabel && categoryLabel !== 'Products' ? `${material.name} - ${categoryLabel}` : material.name,
+  )
 
   return (
     <section className="py-24 md:py-32 bg-[#05100d] min-h-screen selection:bg-[#149911]/30 selection:text-white relative overflow-hidden">
@@ -186,19 +216,14 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
           <div className="absolute top-0 right-0 w-32 h-[2px] bg-[#149911] hidden md:block transition-all duration-700 ease-out group-hover/header:w-64" />
 
           <div>
+            <Breadcrumbs items={crumbs} className="mb-6" />
             <div className="w-12 h-[4px] bg-[#149911] mb-6 transition-all duration-500 ease-out group-hover/header:w-24" />
             <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#fdfffc]/50 mb-3 min-h-[1.5em]">
               <TypewriterEffect text={categoryLabel} speed={30} delay={100} />
             </p>
             <h1 className="text-[40px] md:text-[56px] lg:text-[64px] font-medium tracking-tight text-[#fdfffc] leading-[0.95] uppercase min-h-[1.2em]">
-              {/* The animation below starts empty and types the name in, so the
-                  HTML a search engine first reads had an empty H1. This copy is
-                  always in the page (and is what screen readers read); the
-                  animated one is decoration only. */}
-              <span className="sr-only">{material.name}</span>
-              <span aria-hidden="true">
-                <TypewriterEffect text={`${material.name}.`} speed={40} delay={300} />
-              </span>
+              {/* srText: the typed copy ends in a full stop; search engines get the clean name. */}
+              <TypewriterEffect text={`${material.name}.`} srText={material.name} speed={40} delay={300} />
             </h1>
           </div>
 
@@ -225,7 +250,7 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
                   <>
                   <Image
                     src={images[0].url}
-                    alt={images[0].alt || material.name}
+                    alt={imageAlt}
                     fill
                     priority
                     sizes="(max-width: 1024px) 100vw, 55vw"
@@ -260,9 +285,9 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
 
             <div className="flex flex-col mb-12">
 
-              <h3 className="text-[12px] font-bold uppercase tracking-[0.2em] text-[#fdfffc]/40 mb-6 min-h-[1.5em]">
+              <h2 className="text-[12px] font-bold uppercase tracking-[0.2em] text-[#fdfffc]/40 mb-6 min-h-[1.5em]">
                 <TypewriterEffect text="Material Specifications" speed={30} delay={600} />
-              </h3>
+              </h2>
 
               {material.description && (
                 <div className="flex gap-6 py-6 border-t border-[#fdfffc]/10 group cursor-default">
@@ -290,10 +315,19 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
                     <TypewriterEffect text={material.inStock ? 'In Stock / Ready' : 'Currently Unavailable'} speed={25} delay={1100} />
                   </p>
                   <p className="text-[13px] md:text-[14px] text-[#fdfffc]/60 font-medium min-h-[1.5em]">
-                    <TypewriterEffect text="Delivery scheduled upon quote confirmation." speed={20} delay={1300} />
+                    <TypewriterEffect text={extra.delivery?.trim() || DEFAULT_DELIVERY} speed={12} delay={1300} />
                   </p>
                 </div>
               </div>
+
+              {/* Material, typical uses, minimum order, sizes & grades, questions --
+                  each shows only when there is something to say (see content/productDetails.ts). */}
+              <ProductFacts
+                name={material.name}
+                material={material.material}
+                usage={material.usage}
+                extra={extra}
+              />
               <div className="border-t border-[#fdfffc]/10" />
             </div>
 
@@ -309,8 +343,10 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
               </div>
             )}
 
-            <a
+            <TrackedLink
               href={`/quote?product=${material.id}`}
+              event="quote_click"
+              location="product_page"
               className="relative flex items-center justify-center w-full text-[#149911] py-5 mt-auto overflow-hidden group cursor-pointer border border-[#149911] rounded-lg"
             >
               <span className="absolute inset-0 bg-[#149911] transform scale-x-0 origin-left transition-transform duration-500 ease-[cubic-bezier(0.87,0,0.13,1)] group-hover:scale-x-100" />
@@ -331,7 +367,7 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
                   </span>
                 </span>
               </span>
-            </a>
+            </TrackedLink>
 
           </ScrollReveal>
         </div>
@@ -365,10 +401,7 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
               <div>
                 <div className="w-8 h-[3px] bg-[#149911] mb-4 transition-all duration-700 ease-out group-hover/related:w-16" />
                 <h2 className="text-[32px] md:text-[40px] font-medium tracking-tight text-[#fdfffc] leading-none min-h-[1.2em]">
-                  <span className="sr-only">Related Products</span>
-                  <span aria-hidden="true">
-                    <TypewriterEffect text="Related Products." speed={40} delay={400} />
-                  </span>
+                  <TypewriterEffect text="Related Products." srText="Related Products" speed={40} delay={400} />
                 </h2>
               </div>
               <a href="/products" className="group/link inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#fdfffc]/80 hover:text-[#149911] transition-colors border-b border-transparent hover:border-[#149911] pb-1 min-h-[1.5em]">

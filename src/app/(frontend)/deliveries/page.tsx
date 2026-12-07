@@ -3,6 +3,12 @@ import { safeJsonLdStringify } from '@/lib/safeJsonLd'
 import ScrollReveal from '@/components/ScrollReveal'
 import Image from 'next/image'
 import type { Metadata } from 'next'
+import { cloudinaryOptimized } from '@/lib/cloudinaryUrl'
+
+// Delivery photos show at most ~720px wide, but were served as the full-size originals
+// (this page has hundreds of them). Cap what is downloaded; the originals stay
+// available through the structured data's contentUrl.
+const thumb = (url: string) => cloudinaryOptimized(url, 800) || url
 
 export const dynamic = 'force-dynamic'
 
@@ -46,7 +52,7 @@ function PhotoGrid({ photos, altBase }: { photos: any[]; altBase: string }) {
   if (count === 1) {
     return (
       <div className="relative w-full aspect-[4/3] bg-[#05100d] rounded-xl overflow-hidden">
-        <Image src={photos[0].url} alt={altFor(0)} fill sizes="(max-width: 720px) 100vw, 720px" className="object-cover" />
+        <Image src={thumb(photos[0].url)} alt={altFor(0)} fill sizes="(max-width: 720px) 100vw, 720px" className="object-cover" />
       </div>
     )
   }
@@ -56,7 +62,7 @@ function PhotoGrid({ photos, altBase }: { photos: any[]; altBase: string }) {
       <div className="grid grid-cols-2 gap-1 aspect-[16/9] rounded-xl overflow-hidden">
         {photos.map((p, i) => (
           <div key={i} className="relative bg-[#05100d]">
-            <Image src={p.url} alt={altFor(i)} fill sizes="(max-width: 720px) 50vw, 360px" className="object-cover" />
+            <Image src={thumb(p.url)} alt={altFor(i)} fill sizes="(max-width: 720px) 50vw, 360px" className="object-cover" />
           </div>
         ))}
       </div>
@@ -67,13 +73,13 @@ function PhotoGrid({ photos, altBase }: { photos: any[]; altBase: string }) {
     return (
       <div className="grid grid-cols-2 grid-rows-2 gap-1 aspect-[4/3] rounded-xl overflow-hidden">
         <div className="relative row-span-2 bg-[#05100d]">
-          <Image src={photos[0].url} alt={altFor(0)} fill sizes="(max-width: 720px) 50vw, 360px" className="object-cover" />
+          <Image src={thumb(photos[0].url)} alt={altFor(0)} fill sizes="(max-width: 720px) 50vw, 360px" className="object-cover" />
         </div>
         <div className="relative bg-[#05100d]">
-          <Image src={photos[1].url} alt={altFor(1)} fill sizes="(max-width: 720px) 50vw, 360px" className="object-cover" />
+          <Image src={thumb(photos[1].url)} alt={altFor(1)} fill sizes="(max-width: 720px) 50vw, 360px" className="object-cover" />
         </div>
         <div className="relative bg-[#05100d]">
-          <Image src={photos[2].url} alt={altFor(2)} fill sizes="(max-width: 720px) 50vw, 360px" className="object-cover" />
+          <Image src={thumb(photos[2].url)} alt={altFor(2)} fill sizes="(max-width: 720px) 50vw, 360px" className="object-cover" />
         </div>
       </div>
     )
@@ -87,7 +93,7 @@ function PhotoGrid({ photos, altBase }: { photos: any[]; altBase: string }) {
     <div className="grid grid-cols-2 grid-rows-2 gap-1 aspect-square rounded-xl overflow-hidden">
       {visible.map((p, i) => (
         <div key={i} className="relative bg-[#05100d]">
-          <Image src={p.url} alt={altFor(i)} fill sizes="(max-width: 720px) 50vw, 360px" className="object-cover" />
+          <Image src={thumb(p.url)} alt={altFor(i)} fill sizes="(max-width: 720px) 50vw, 360px" className="object-cover" />
           {i === 3 && remaining > 0 && (
             <div className="absolute inset-0 bg-[#05100d]/70 backdrop-blur-sm flex items-center justify-center">
               <span className="text-[#fdfffc] text-xl md:text-2xl font-bold">+{remaining}</span>
