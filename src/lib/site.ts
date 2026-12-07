@@ -22,8 +22,7 @@ export const SITE = {
   // Opens a Viber chat with the same number (mobile; ignored by desktop browsers
   // without Viber installed).
   viberUrl: 'viber://chat?number=%2B639471505272',
-  // The Viber button should only be live once it is confirmed that the number is on
-  // Viber. Set to false to hide it (the Call button then fills the bar).
+  // The Viber button is live. Set to false to hide it (the Call button then fills the bar).
   viberEnabled: true,
 
   email: 'sales@primegentradingcorp.com',
