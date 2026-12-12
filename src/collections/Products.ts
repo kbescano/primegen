@@ -128,5 +128,102 @@ export const Products: CollectionConfig = {
   relationTo: 'categories',
   admin: { description: 'New category relationship. Migrating away from the old category select field.' },
 },
+    // ---- Product page details (shown on the public product page) ----------------
+    // Everything below is optional. A block appears on the page only when it is
+    // filled in, so leave anything you are not sure about empty. (Material and
+    // Typical uses are the "material" and "usage" fields above.)
+    {
+      type: 'collapsible',
+      label: 'Product page details',
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          name: 'sizesAndGrades',
+          label: 'Sizes & specs table',
+          type: 'array',
+          labels: { singular: 'Size', plural: 'Sizes' },
+          admin: {
+            description:
+              'One row per size. Only the columns you fill in appear on the page. Do not publish sizes that have not been checked.',
+          },
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                { name: 'size', label: 'Size', type: 'text', required: true, admin: { description: 'e.g. 10mm x 6m' } },
+                { name: 'grade', label: 'Grade or standard', type: 'text', admin: { description: 'e.g. Grade 40' } },
+                { name: 'thickness', label: 'Thickness or schedule', type: 'text', admin: { description: 'e.g. 3mm or Sch 40' } },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'length', label: 'Length', type: 'text', admin: { description: 'e.g. 6m' } },
+                { name: 'weight', label: 'Weight', type: 'text', admin: { description: 'e.g. 7.4 kg per piece' } },
+                { name: 'startsAt', label: 'Starts at (price)', type: 'text', admin: { description: 'Optional, e.g. P450' } },
+              ],
+            },
+            { name: 'note', label: 'Note', type: 'text', admin: { description: 'e.g. Also in 9m' } },
+          ],
+        },
+        {
+          name: 'minimumOrder',
+          label: 'Minimum order',
+          type: 'text',
+          admin: { description: 'e.g. 1 bundle' },
+        },
+        {
+          name: 'deliveryNote',
+          label: 'Delivery note',
+          type: 'textarea',
+          admin: {
+            description:
+              'Optional. Replaces the standard delivery sentence for this product only, e.g. "Delivered to your site in Cavite, Laguna and Metro Manila."',
+          },
+        },
+        {
+          name: 'faqs',
+          label: 'Questions and answers',
+          type: 'array',
+          labels: { singular: 'Question', plural: 'Questions' },
+          maxRows: 8,
+          admin: {
+            description:
+              '3 to 4 real questions buyers ask about this product. They appear on the page and are published to Google as FAQ markup.',
+          },
+          fields: [
+            { name: 'question', label: 'Question', type: 'text', required: true },
+            { name: 'answer', label: 'Answer', type: 'textarea', required: true },
+          ],
+        },
+      ],
+    },
+    {
+      type: 'collapsible',
+      label: 'Search results (SEO)',
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          name: 'seoTitle',
+          label: 'Page title for Google',
+          type: 'text',
+          maxLength: 60,
+          admin: {
+            description:
+              'Optional. Leave empty to use the automatic title (product name and category). Up to 60 characters. "| Primegen Trading Corporation" is added at the end when it fits.',
+          },
+        },
+        {
+          name: 'seoDescription',
+          label: 'Description for Google',
+          type: 'textarea',
+          maxLength: 155,
+          admin: {
+            description:
+              'Optional. Leave empty to use the product description. Up to 155 characters; Google cuts off anything longer.',
+          },
+        },
+      ],
+    },
   ],
 }

@@ -1,5 +1,6 @@
 import { unstable_cache } from 'next/cache'
 import { getPayloadClient } from '@/lib/getPayloadClient'
+import { withoutPageDetails } from '@/content/productDetails'
 
 // The public catalog, deliveries gallery and sitemap are read by every
 // visitor and crawler. These pages have to stay dynamic (search params / DB
@@ -20,7 +21,8 @@ export function getCatalogData(q: string) {
           ...(q ? { where: { name: { contains: q } } } : {}),
         }),
       ])
-      return { categories: categoriesRes.docs as any[], products: materialsRes.docs as any[] }
+      // The catalog is handed to the browser whole, so leave out the details only a product's own page uses.
+      return { categories: categoriesRes.docs as any[], products: (materialsRes.docs as any[]).map(withoutPageDetails) }
     },
     ['public-catalog', q],
     { revalidate: 60 },
@@ -45,6 +47,22 @@ export function getPublicDeliveries() {
   )()
 }
 
+// The categories that have at least one product. A product belongs to the category
+// it is linked to (`categoryRef`); only a product with no link falls back to the
+// old `category` text. The category page files products the same way, so this list,
+// the sitemap and the page always agree -- and an empty category (which would
+// otherwise be an indexable "No products" page) is left out everywhere.
+function withProducts(categories: any[], products: any[]): any[] {
+  const slugById = new Map(categories.map((c) => [String(c.id), String(c.slug)]))
+  const used = new Set<string>()
+  for (const p of products) {
+    const ref = typeof p.categoryRef === 'object' ? p.categoryRef?.id : p.categoryRef
+    const slug = ref != null ? slugById.get(String(ref)) : p.category
+    if (slug) used.add(String(slug))
+  }
+  return categories.filter((c) => used.has(String(c.slug)))
+}
+
 export function getSitemapData() {
   return unstable_cache(
     async () => {
@@ -53,29 +71,39 @@ export function getSitemapData() {
         payload.find({ collection: 'products', limit: 1000, depth: 0 }),
         payload.find({ collection: 'categories', limit: 100, depth: 0 }),
       ])
-      return { products: productsRes.docs as any[], categories: categoriesRes.docs as any[] }
+      const products = productsRes.docs as any[]
+      return { products, categories: withProducts(categoriesRes.docs as any[], products) }
     },
     ['sitemap-data'],
     { revalidate: 3600 },
   )()
 }
 
-// Every category's page link, for the "Product categories" list shown on every
-// public page (internal links to all 15 category pages). Cached like the rest.
+// A page link for every category that has products, for the "Product categories"
+// list shown on every public page (internal links to the category pages). Cached
+// like the rest.
 export type CategoryLink = { slug: string; label: string }
 
 export function getCategoryLinks() {
   return unstable_cache(
     async (): Promise<CategoryLink[]> => {
       const payload = await getPayloadClient()
-      const { docs } = await payload.find({
-        collection: 'categories',
-        sort: 'order',
-        limit: 100,
-        depth: 0,
-        select: { slug: true, label: true },
-      })
-      return (docs as any[])
+      const [categoriesRes, productsRes] = await Promise.all([
+        payload.find({
+          collection: 'categories',
+          sort: 'order',
+          limit: 100,
+          depth: 0,
+          select: { slug: true, label: true },
+        }),
+        payload.find({
+          collection: 'products',
+          limit: 1000,
+          depth: 0,
+          select: { category: true, categoryRef: true },
+        }),
+      ])
+      return withProducts(categoriesRes.docs as any[], productsRes.docs as any[])
         .filter((c) => c.slug && c.label)
         .map((c) => ({ slug: String(c.slug), label: String(c.label) }))
     },

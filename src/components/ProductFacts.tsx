@@ -2,7 +2,7 @@ import { safeJsonLdStringify } from '@/lib/safeJsonLd'
 import type { ProductExtra } from '@/content/productDetails'
 
 // The factual blocks on a product page that search engines (and buyers) look
-// for: what it's made of, what it's used for, sizes and grades, minimum order,
+// for: what it's made of, what it's used for, sizes and specs, minimum order,
 // and any product-specific questions. Every block appears only when there is
 // something true to put in it, and all of it is plain server-rendered text.
 
@@ -33,8 +33,16 @@ export default function ProductFacts({
   extra: ProductExtra
 }) {
   const sizes = (extra.sizes ?? []).filter((r) => r.size?.trim())
-  const showGrade = sizes.some((r) => r.grade?.trim())
-  const showNote = sizes.some((r) => r.note?.trim())
+  // Only the columns that have a value in at least one row.
+  const columns = [
+    { key: 'grade', label: 'Grade' },
+    { key: 'thickness', label: 'Thickness / schedule' },
+    { key: 'length', label: 'Length' },
+    { key: 'weight', label: 'Weight' },
+    { key: 'startsAt', label: 'Starts at' },
+    { key: 'note', label: 'Note' },
+  ] as const
+  const shownColumns = columns.filter((c) => sizes.some((r) => r[c.key]?.trim()))
   const faqs = (extra.faqs ?? []).filter((f) => f.q?.trim() && f.a?.trim())
 
   const faqJsonLd =
@@ -91,23 +99,25 @@ export default function ProductFacts({
 
       {sizes.length > 0 && (
         <div className={`${row} flex-col gap-3`}>
-          <h2 className={heading}>Sizes &amp; grades</h2>
+          <h2 className={heading}>Sizes &amp; specs</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[14px] text-[#fdfffc]/80">
-              <caption className="sr-only">Available sizes and grades for {name}</caption>
+              <caption className="sr-only">Available sizes and specifications for {name}</caption>
               <thead>
                 <tr className="border-b border-[#fdfffc]/15 text-[11px] font-bold uppercase tracking-[0.15em] text-[#fdfffc]/50">
                   <th scope="col" className="py-2 pr-6 font-bold">Size</th>
-                  {showGrade && <th scope="col" className="py-2 pr-6 font-bold">Grade</th>}
-                  {showNote && <th scope="col" className="py-2 font-bold">Note</th>}
+                  {shownColumns.map((c) => (
+                    <th key={c.key} scope="col" className="py-2 pr-6 font-bold">{c.label}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {sizes.map((r, i) => (
                   <tr key={`${r.size}-${i}`} className="border-b border-[#fdfffc]/10 last:border-b-0">
                     <th scope="row" className="py-2.5 pr-6 font-medium text-[#fdfffc]">{r.size}</th>
-                    {showGrade && <td className="py-2.5 pr-6">{r.grade ?? ''}</td>}
-                    {showNote && <td className="py-2.5">{r.note ?? ''}</td>}
+                    {shownColumns.map((c) => (
+                      <td key={c.key} className="py-2.5 pr-6">{r[c.key] ?? ''}</td>
+                    ))}
                   </tr>
                 ))}
               </tbody>

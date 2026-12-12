@@ -59,6 +59,31 @@ export function productTitle(name: string, category: string): string {
   return combined.length + TITLE_SUFFIX.length <= TITLE_BUDGET ? combined : cleanName
 }
 
+/**
+ * A title typed in by hand in the admin (e.g. a product's "Page title for
+ * Google"). Returns `text` for the layout's template to add the site name to when
+ * it fits in a search-result title, or `{ absolute }` (no site name) when adding it
+ * would run past the length Google shows. Null when nothing was typed.
+ */
+export function customTitle(raw: string | null | undefined): string | { absolute: string } | null {
+  const clean = (raw || '').replace(/\s+/g, ' ').trim()
+  if (!clean) return null
+  return clean.length + TITLE_SUFFIX.length <= TITLE_BUDGET ? clean : { absolute: clean }
+}
+
+/**
+ * A category page's title: "Sheet Pile Products". Without the word, a category
+ * and a product with the same name ("Sheet Pile") end up with identical titles.
+ * Kept to one place so the wording can be changed for every category at once;
+ * falls back to the bare label if the longer form would not fit.
+ */
+export function categoryTitle(label: string): string {
+  const clean = (label || '').trim()
+  if (!clean || /\bproducts$/i.test(clean)) return clean
+  const longer = `${clean} Products`
+  return longer.length + TITLE_SUFFIX.length <= TITLE_BUDGET ? longer : clean
+}
+
 function trimToWord(text: string, max: number): string {
   if (text.length <= max) return text
   const cut = text.slice(0, max - 3)

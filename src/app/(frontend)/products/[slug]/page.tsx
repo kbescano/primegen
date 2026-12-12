@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
+import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getPayloadClient } from '@/lib/getPayloadClient'
 import { safeJsonLdStringify } from '@/lib/safeJsonLd'
 import { cloudinaryOptimized } from '@/lib/cloudinaryUrl'
-import { BRAND, altOr, categoryDisplayName, productTitle, seoDescription, socialMetadata } from '@/lib/seo'
+import { BRAND, altOr, categoryDisplayName, customTitle, productTitle, seoDescription, socialMetadata } from '@/lib/seo'
 import { SITE } from '@/lib/site'
-import { DEFAULT_DELIVERY, getProductExtra } from '@/content/productDetails'
+import { DEFAULT_DELIVERY, productExtraFrom, withoutPageDetails } from '@/content/productDetails'
 import Breadcrumbs from '@/components/Breadcrumbs'
 import { getProductIndex } from '@/lib/cachedQueries'
 import { pickRelated } from '@/lib/related'
@@ -58,16 +59,21 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     // A readable category name -- products that only have the old text slug
     // used to leak it ("steel-fabrication") straight into the page title.
     const categoryName = categoryDisplayName(material)
-    const title = productTitle(material.name, categoryName)
+    // A title typed in the admin ("Page title for Google") wins over the automatic one.
+    const typedTitle = customTitle(material.seoTitle)
+    const title = typedTitle ?? productTitle(material.name, categoryName)
+    const shareTitle = typeof typedTitle === 'object' && typedTitle ? typedTitle.absolute : (title as string)
     // Prefer the product's own description (real, specific content -- good
     // for search) over the generic boilerplate, which serves as the fallback
     // for products with no description or one too thin to mean anything (a
     // bare "Steel Grating"). Either way it's trimmed at a word boundary to
     // ~155 chars, where Google cuts results off, instead of left to be cut
     // mid-sentence.
+    const typedDescription = typeof material.seoDescription === 'string' ? material.seoDescription.trim() : ''
     const description = seoDescription(
-      material.description,
+      typedDescription || material.description,
       `${material.name} from ${BRAND}, steel and construction materials supplier in Imus, Cavite, delivering nationwide. Request a quote today.`,
+      typedDescription ? { minUseful: 1 } : undefined,
     )
     // Same canonical target the page body redirects legacy /products/<id>
     // URLs to -- declared here too so the <head> is correct even on the
@@ -82,12 +88,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       alternates: { canonical: canonicalPath },
       // Share tags: always include an image (the product photo, else the site
       // logo) plus the site name/locale/url a page-level openGraph would drop.
-      ...socialMetadata({ title, description, path: canonicalPath, image: photo }),
+      ...socialMetadata({ title: shareTitle, description, path: canonicalPath, image: photo }),
     }
   } catch {
     return { title: 'Product' }
   }
 }
+
+// Categories whose products are sold by weight, so the weight calculator helps.
+const WEIGHT_CALC_CATEGORIES = new Set(['steel-bars', 'steel-plates', 'beams', 'pipe', 'stainless'])
 
 const APPLICABLE_PRODUCTS: CalcProduct[] = [
   { id: 'deformed-bar', name: 'Deformed Bar', shape: 'round-bar', density: 7850, standardLength: 6 },
@@ -167,7 +176,8 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
   const related = {
     docs: picked
       .map((p) => (relatedDocs as any[]).find((d) => String(d.id) === String(p.id)))
-      .filter(Boolean),
+      .filter(Boolean)
+      .map(withoutPageDetails),
   }
 
   const materialNameLower = material.name?.toLowerCase() || ''
@@ -175,12 +185,17 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
     (p) => materialNameLower === p.name.toLowerCase() || materialNameLower.includes(p.name.toLowerCase())
   ) || null
 
+  // The full calculator is offered on steel products: the ones with a calculator on
+  // their own page (matched by name) and those filed in a weight-based category.
+  const categoryKey = categoryDoc?.slug || material.category
+  const offerCalculatorLink = Boolean(calcProduct) || WEIGHT_CALC_CATEGORIES.has(String(categoryKey))
+
   const images = [material.photo, material.hoverPhoto]
     .filter((p: any) => p?.url)
     .map((p: any) => ({ ...p, url: cloudinaryOptimized(p.url, 900, 'q_auto:eco') }))
 
   const productUrl = `/products/${material.slug || material.id}`
-  const extra = getProductExtra(material.slug)
+  const extra = productExtraFrom(material)
 
   // Only properties that belong to a schema.org Product. (An earlier version put
   // `availability` here, which is a property of an Offer, not a Product.)
@@ -364,6 +379,18 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
                   <WeightCalculatorForm products={[calcProduct]} />
                 </div>
               </div>
+            )}
+
+            {offerCalculatorLink && (
+              <p className="mb-6 text-[13px] text-[#fdfffc]/60">
+                Planning an order?{' '}
+                <Link
+                  href="/calculator"
+                  className="font-semibold text-[#2dd4bf] underline-offset-4 hover:text-[#5eead4] hover:underline"
+                >
+                  Estimate steel weight with the weight calculator
+                </Link>
+              </p>
             )}
 
             <TrackedLink

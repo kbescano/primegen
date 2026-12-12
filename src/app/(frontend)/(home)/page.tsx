@@ -1,4 +1,5 @@
 import { getPayloadClient } from "@/lib/getPayloadClient";
+import { getCategoryLinks } from "@/lib/cachedQueries";
 import CinematicVideoHero, {
   type HeroSlide,
 } from "@/components/CinematicVideoHero";
@@ -84,6 +85,15 @@ export default async function HomePage() {
 
   const featuredVideo = featuredSlideRes.docs[0]?.video as string | undefined;
 
+  // Only categories that have products: the footer, the category tiles and the
+  // marquee all lead to category pages, and an empty category is a 404. If the
+  // lookup fails, show them all rather than none.
+  const withProducts = await getCategoryLinks().catch(() => null);
+  const shownSlugs = withProducts ? new Set(withProducts.map((c) => c.slug)) : null;
+  const visibleCategories = (categories.docs as any[]).filter(
+    (c) => !shownSlugs || shownSlugs.has(c.slug),
+  );
+
   const slides: HeroSlide[] =
     heroSlides.docs.length > 0
       ? heroSlides.docs.map((s: any) => ({
@@ -102,7 +112,7 @@ export default async function HomePage() {
 
       <CinematicVideoHero slides={slides} />
 
-      <Marquee items={(categories.docs as any[]).map((c) => c.label).filter(Boolean)} />
+      <Marquee items={visibleCategories.map((c) => c.label).filter(Boolean)} />
 
       {/* Insert the new tabbed section here */}
       <CustomerStoriesServer />
@@ -131,7 +141,7 @@ export default async function HomePage() {
           </h2>
 
           <div className="mt-8 sm:mt-10">
-            <FeaturedCarousel categories={categories.docs as any} featuredVideo={featuredVideo} />
+            <FeaturedCarousel categories={visibleCategories as any} featuredVideo={featuredVideo} />
           </div>
 
           <div className="mt-12 md:mt-16 flex justify-center">
@@ -146,7 +156,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <SiteFooter categories={categories.docs as any} />
+      <SiteFooter categories={visibleCategories as any} />
     </>
   );
 }
