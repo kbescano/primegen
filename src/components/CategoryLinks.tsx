@@ -8,9 +8,17 @@ import type { CategoryLink } from '@/lib/cachedQueries'
 // public page. It gives each category page links from all pages of the site, which
 // helps Google find them and judge their importance. The home page already has
 // the same list in its footer, so it is skipped there.
+//
+// On the live host (Vercel) the home page is built ahead of time under the path
+// "/index", not "/". Checking for "/" alone let the strip render on the home page
+// and, when a visitor then clicked to another page, React left that copy behind
+// and the next page added its own, so the list showed twice. Both spellings are
+// the home page.
+const HOME_PATHS = new Set(['/', '/index'])
+
 export default function CategoryLinks({ categories }: { categories: CategoryLink[] }) {
   const pathname = usePathname()
-  if (pathname === '/' || categories.length === 0) return null
+  if (HOME_PATHS.has(pathname) || categories.length === 0) return null
 
   return (
     <nav aria-label="Product categories" className="bg-[#05100d] border-t border-[#fdfffc]/10">

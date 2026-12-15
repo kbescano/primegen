@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { track } from "@/lib/track";
 
 type Product = { id: string; name: string; unit: string };
 type LineItem = { materialId: string; quantity: number; sizeDescription?: string };
@@ -77,6 +78,17 @@ export default function QuoteForm({ products }: { products: Product[] }) {
         body: JSON.stringify(data),
       });
       if (!res.ok) throw new Error("Request failed");
+      // Count the lead only now that the request was saved -- not on the button
+      // click, so failed or invalid submissions are not counted. Product names and
+      // the count only; never the customer's name, phone or email.
+      const sent = items
+        .filter((i) => i.materialId)
+        .map((i) => products.find((m) => String(m.id) === String(i.materialId))?.name)
+        .filter((name): name is string => Boolean(name));
+      track("quote_submitted", "quote_page", {
+        product_count: data.items.length,
+        products: sent,
+      });
       setStatus("done");
       form.reset();
     } catch {

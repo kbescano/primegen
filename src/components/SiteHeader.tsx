@@ -142,7 +142,7 @@ export default function SiteHeader() {
               <div className="flex items-center gap-2.5 text-[10px] font-medium tracking-wider text-[#fdfffc]/90 mb-0.5">
                 <a href={PHONE_HREF} onClick={() => track("call_click", "header")} className="hover:text-[#149911] transition-colors">{SITE.phone.display}</a>
               </div>
-              <a href={`mailto:${SITE.email}`} className="text-[9px] font-medium tracking-widest text-[#fdfffc]/50 hover:text-[#fdfffc] transition-colors">
+              <a href={`mailto:${SITE.email}`} onClick={() => track("email_click", "header")} className="text-[9px] font-medium tracking-widest text-[#fdfffc]/50 hover:text-[#fdfffc] transition-colors">
                 {SITE.email}
               </a>
             </div>
@@ -269,6 +269,7 @@ export default function SiteHeader() {
               </span>
               <a
                 href={`mailto:${SITE.email}`}
+                onClick={() => track("email_click", "floating_button")}
                 className="text-[10px] sm:text-[11px] tracking-wide text-white active:text-[#149911] transition-colors break-all"
               >
                 {SITE.email}

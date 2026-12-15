@@ -163,9 +163,9 @@ export default function SiteFooter({ categories }: { categories: FooterCategory[
                 <TrackedLink href={PHONE_HREF} event="call_click" location="footer" className="transition-colors hover:text-[#2fd02b]">{SITE.phone.display}</TrackedLink>
               </li>
               <li>
-                <a href={`mailto:${SITE.email}`} className="break-all transition-colors hover:text-[#2fd02b]">
+                <TrackedLink href={`mailto:${SITE.email}`} event="email_click" location="footer" className="break-all transition-colors hover:text-[#2fd02b]">
                   {SITE.email}
-                </a>
+                </TrackedLink>
               </li>
               <li className="leading-relaxed text-[#fdfffc]/50">
                 Southern City Homes, YG Building, Cebu St, 4 Tanzang Luma, Imus, Cavite 4103

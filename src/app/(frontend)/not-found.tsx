@@ -43,9 +43,9 @@ export default function NotFound() {
           <TrackedLink href={PHONE_HREF} event="call_click" location="not_found" className="text-[#2dd4bf] hover:text-[#5eead4] font-medium transition-colors">
             {SITE.phone.display}
           </TrackedLink>
-          <a href={`mailto:${SITE.email}`} className="text-[#2dd4bf] hover:text-[#5eead4] font-medium transition-colors">
+          <TrackedLink href={`mailto:${SITE.email}`} event="email_click" location="not_found" className="text-[#2dd4bf] hover:text-[#5eead4] font-medium transition-colors">
             {SITE.email}
-          </a>
+          </TrackedLink>
         </div>
       </div>
     </section>

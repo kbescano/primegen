@@ -204,7 +204,7 @@ export default async function AboutPage() {
               {email && (
                 <div className="border-b border-[#fdfffc]/10 pb-6">
                   <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#fdfffc]/40 mb-2">Email</p>
-                  <p className="m-0"><a href={`mailto:${email}`} className="text-[#2dd4bf] hover:text-[#5eead4] font-bold text-[15px] transition-colors">{email}</a></p>
+                  <p className="m-0"><TrackedLink href={`mailto:${email}`} event="email_click" location="about" className="text-[#2dd4bf] hover:text-[#5eead4] font-bold text-[15px] transition-colors">{email}</TrackedLink></p>
                 </div>
               )}
               <div>

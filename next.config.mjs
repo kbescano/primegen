@@ -19,6 +19,12 @@ const nextConfig = {
     // mode entirely instead of just buying more headroom.
     unoptimized: true,
   },
+  // /contact has never been a page here, but people (and old links) try it and
+  // landed on a 404. Send them to the quote form. Permanent (308), so search
+  // engines and browsers drop the dead address.
+  async redirects() {
+    return [{ source: '/contact', destination: '/quote', permanent: true }]
+  },
   // Baseline security headers on every response. Deliberately not adding a
   // Content-Security-Policy here: Payload's admin UI needs inline
   // scripts/styles, and a CSP tight enough to matter but loose enough not
