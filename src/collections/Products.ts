@@ -1,4 +1,11 @@
-import type { CollectionConfig } from 'payload'
+import type { Access, CollectionConfig } from 'payload'
+
+// Same rule as Categories: only the admin and marketing roles may change products or
+// open their version history. (Reading products stays public, for the website.)
+// Without a rule, Payload lets ANY logged-in account write, including the plain staff
+// "user" role, which cannot open the admin but could still call the API.
+const isAdminOrMarketing: Access = ({ req }) =>
+  Boolean(req.user && (req.user.role === 'admin' || req.user.role === 'marketing'))
 
 // Turns "Base Plate" into "base-plate". Strips anything that isn't a
 // letter/number/space/hyphen first, so names with special characters
@@ -21,6 +28,20 @@ export const Products: CollectionConfig = {
   },
   access: {
     read: () => true,
+    create: isAdminOrMarketing,
+    update: isAdminOrMarketing, // also what restoring an old version needs
+    delete: isAdminOrMarketing,
+    // A product's "Versions" tab (and /api/products/versions). Never the public, even
+    // though the products themselves are public.
+    readVersions: isAdminOrMarketing,
+  },
+  // Version history: every save in the admin keeps a copy, so an edit (a wrong
+  // price, a deleted size row, a changed category) can be compared and restored from
+  // the product's "Versions" tab. Saved as it was, no draft/publish step: edits go
+  // live on save exactly as before. Keeps the latest 50 versions per product.
+  // Needs the tables in scripts/sql/add-products-versions.sql in the database first.
+  versions: {
+    maxPerDoc: 50,
   },
   hooks: {
     beforeChange: [
